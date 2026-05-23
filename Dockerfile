@@ -92,6 +92,11 @@ RUN rm -rf /workspace/vllm-src
 COPY patches/register_qwen3_5_text.py /opt/patches/
 RUN python3 /opt/patches/register_qwen3_5_text.py
 
+# Visual weight path fix — `model.language_model.visual.*` was being remapped to
+# `language_model.model.visual.*` (wrong). Must map to top-level `visual.*`.
+COPY patches/patch_visual_weight_mapping.py /opt/patches/
+RUN python3 /opt/patches/patch_visual_weight_mapping.py
+
 # Optional-import patch for vllm._C_stable_libtorch
 # HEAD vLLM's _C_stable_libtorch.abi3.so depends on SM100-only kernels (mxfp4_experts_quant,
 # silu_and_mul_mxfp4_experts_quant) for gpt-oss MXFP4 MoE. These don't exist on sm_120/sm_121a

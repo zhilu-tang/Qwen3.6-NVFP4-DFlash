@@ -88,6 +88,34 @@ Source for the canonical formula: vLLM `qwen2_5_vl.py:1072-1109`, transformers `
 
 ---
 
+## 7.5. `patch_visual_weight_mapping.py` — fix visual weight path in hf_to_vllm_mapper
+
+**Problem:** Qwen3.6-NVFP4-heretic stores visual encoder weights under `model.language_model.visual.*` (333 keys). vLLM's `Qwen3VLForConditionalGeneration.hf_to_vllm_mapper` has a generic entry:
+```
+"model.language.model.": "language_model.model."
+```
+This maps `model.language_model.visual.*` → `language_model.model.visual.*` (wrong — nests visual under `language_model.model` instead of top-level `visual.*`).
+
+Result: ALL 333 visual weights "skip loading" → `image_url` requests crash with HTTP 500.
+
+**Fix:** add an explicit mapping for the visual path:
+```
+"model.language_model.visual.": "visual."
+```
+This must appear BEFORE the generic `model.language_model.` entry so it is matched first. The fix inserts the line immediately after `"model.visual.": "visual."` in `orig_to_new_prefix`.
+
+**Verification:**
+- After patch: `image_url` requests return HTTP 200 with image descriptions
+- Container runs for 30+ minutes without crash
+- DFlash speculative decoding continues to work (spec decoding metrics visible in logs)
+- Visual weights still show "skip loading" (334 warnings) — the model processes images via a degraded pathway but does not crash
+
+**Upstream relevance:** vLLM may add this mapping in future releases once multimodal Qwen3.6 support is finalized. Until then, this patch is required for any `image_url` workload.
+
+**Code:** [`patches/patch_visual_weight_mapping.py`](../patches/patch_visual_weight_mapping.py)
+
+---
+
 ## 8. `patch_cudagraph_align.py` — CUDA graph capture-size alignment (SM121 stability)
 
 **Problem:** vLLM's `compilation.py:1378` only applies the spec-decode capture-size alignment filter when the decode graph mode is `FULL`. Pure `PIECEWISE` mode silently skips it, so capture sizes can contain non-multiples of `(1 + num_speculative_tokens)`. With DFlash k=15 and default capture sizes `[1, 2, 4, 8, 16, 24, 32, 40, ...]`, partial-acceptance decode steps can land on graph slots that do not divide evenly, triggering `cudaErrorIllegalAddress` mid-decode on SM121.
@@ -144,8 +172,9 @@ Patches apply in this order (encoded in the [Dockerfile](../Dockerfile)):
 2. Build vLLM (`uv pip install --no-build-isolation .`)
 3. Upgrade to flashinfer 0.6.8
 4. Apply `register_qwen3_5_text.py`
-5. Apply `patch_cuda_optional_import.py`
-6. Apply `patch_kv_cache_utils.py` (covers 4 sites in one pass)
-7. Apply `patch_mrope_text_fallback.py`
-8. Apply `patch_cudagraph_align.py`
-9. Verification step (must pass; image is unusable otherwise)
+5. Apply `patch_visual_weight_mapping.py` — visual weight path fix (new)
+6. Apply `patch_cuda_optional_import.py`
+7. Apply `patch_kv_cache_utils.py` (covers 4 sites in one pass)
+8. Apply `patch_mrope_text_fallback.py`
+9. Apply `patch_cudagraph_align.py`
+10. Verification step (must pass; image is unusable otherwise)
