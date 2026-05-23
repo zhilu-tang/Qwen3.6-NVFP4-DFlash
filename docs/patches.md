@@ -17,6 +17,17 @@ All patches live in [`patches/`](../patches/) (Python scripts that modify the in
 > the exact failure described in that section. The v2 GHCR image keeps the
 > production behavior but does not require operators to re-apply these manually.
 
+> **Deployment note:** for running containers, use the hotfix script
+([`docs/hotfix.md`](hotfix.md)) to patch the image at runtime without
+rebuilding (~10s). For permanent fixes, rebuild the image so the patch is baked
+in (see the [Dockerfile](../Dockerfile)).
+
+> | Approach | Time | Downtime | Durability |
+> |---|---|---|---|
+> | **A: hotfix script** | ~10s | Container restart needed | Lost on container restart unless reapplied |
+> | **B: rebuild image** | ~45-75 min | N/A (done during build) | Permanent — baked into the image |
+> | **Recommendation** | Use **A** for urgent running fixes; use **B** for permanent inclusion in new containers |
+
 ---
 
 ## 1. `register_qwen3_5_text.py` — register text-only Qwen3.6 classes (v1-only, harmless on v2)

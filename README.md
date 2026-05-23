@@ -146,6 +146,8 @@ vLLM HEAD source-built for **CUDA 13.0 / sm_120 + PTX** (DGX Spark / GB10 / sm_1
 
 All patches live in [`patches/`](patches/) and run automatically at image build time (idempotent). The [`Dockerfile`](Dockerfile) is reproducible — see [`docs/build.md`](docs/build.md).
 
+> **Quick hotfix for running containers:** if you need to fix a running container without rebuilding, use [`docs/hotfix.md`](docs/hotfix.md) (~10s, applies the patch at runtime). For permanent fixes, rebuild the image so the patch is baked in.
+
 **Current v2 note:** `ghcr.io/aeon-7/vllm-spark-omni-q36:v2` and `ghcr.io/aeon-7/vllm-aeon-ultimate:qwen36-v2` bake the production GB10 defaults (`VLLM_TEST_FORCE_FP8_MARLIN=0`, `VLLM_USE_FLASHINFER_MOE_FP4=0`) and have been validated with FlashInfer CUTLASS NVFP4. `latest` intentionally remains on the v1.2 line for compatibility.
 
 ---
@@ -189,6 +191,7 @@ OpenClaw config (validated against actual zod schemas) is in [`docs/openclaw.md`
 | [`docs/build.md`](docs/build.md) | Building the image yourself instead of pulling from GHCR |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Symptoms → root causes → fixes |
 | [`docs/patches.md`](docs/patches.md) | Each patch explained, with the upstream issues they address |
+| [`docs/hotfix.md`](docs/hotfix.md) | Runtime hotfix for running containers — patch without rebuilding (~10s) |
 
 ---
 
